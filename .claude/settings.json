@@ -1,0 +1,59 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(./**)",
+      "Edit(./**)",
+
+      "Bash(npm run *)",
+      "PowerShell(npm run *)",
+      "Bash(npx hyperframes *)",
+      "PowerShell(npx hyperframes *)",
+      "Bash(node scripts*)",
+      "PowerShell(node scripts*)",
+      "Bash(python scripts*)",
+      "PowerShell(python scripts*)",
+      "Bash(node .claude*)",
+      "PowerShell(node .claude*)",
+      "Bash(python .claude*)",
+      "PowerShell(python .claude*)",
+
+      "Bash(ffmpeg *)",
+      "PowerShell(ffmpeg *)",
+      "Bash(ffprobe *)",
+      "PowerShell(ffprobe *)",
+
+      "Bash(explorer *)",
+      "PowerShell(explorer *)",
+      "Bash(explorer.exe *)",
+      "PowerShell(explorer.exe *)",
+      "Bash(start http://localhost:4200*)",
+      "PowerShell(start http://localhost:4200*)",
+      "PowerShell(Start-Process http://localhost:4200*)",
+      "Bash(start \"http://localhost:4200*)",
+      "PowerShell(start \"http://localhost:4200*)",
+      "PowerShell(Start-Process \"http://localhost:4200*)",
+
+      "Bash(git status*)",
+      "PowerShell(git status*)",
+      "Bash(git add *)",
+      "PowerShell(git add *)",
+      "Bash(git commit *)",
+      "PowerShell(git commit *)",
+      "Bash(git pull*)",
+      "PowerShell(git pull*)",
+      "Bash(git mv *)",
+      "PowerShell(git mv *)",
+      "Bash(git restore *)",
+      "PowerShell(git restore *)",
+      "Bash(git fetch*)",
+      "PowerShell(git fetch*)",
+      "Bash(git merge *)",
+      "PowerShell(git merge *)",
+
+      "PowerShell(taskkill /F /IM chrome-headless-shell.exe*)",
+      "Bash(taskkill //F //IM chrome-headless-shell.exe*)",
+      "PowerShell(taskkill /F /T /IM node.exe /FI *)",
+      "Bash(taskkill //F //T //IM node.exe //FI *)"
+    ]
+  }
+}

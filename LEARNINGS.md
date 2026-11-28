@@ -1,0 +1,86 @@
+# LEARNINGS — règles ajustées d'un montage à l'autre
+
+Une ligne par apprentissage : date · projet · ce qui a changé et pourquoi.
+
+Les lignes marquées « pack », « outils » et « installation » sont les acquis livrés avec le pack
+(mesurés sur de vrais montages). Tes propres apprentissages s'ajoutent à la suite, avec le nom de
+ton projet.
+
+- 2026-10-05 · pack · Sous-titres remontés à 68 % (au lieu de 65 %) quand le menton descend sous y 1240 : la hauteur se mesure sur les frames, pas sur la règle.
+- 2026-10-05 · pack · Un agrandissement demandé (1,3×) se plafonne par les zones sûres, pas par le facteur : on garde le facteur maximal qui tient dans x 72-918.
+- 2026-10-05 · pack · Un PNG extrudé ne fait pas un logo 3D : pour un vrai objet, modéliser en Three.js par primitives ou charger un GLB.
+- 2026-10-05 · pack · Mot-clé des sous-titres : jamais blanc cassé sur orange (contraste insuffisant) ; graisse 800 et 1,1× dans la même couleur.
+- 2026-10-05 · pack · Un panneau vide plus de 2 s est un trou : toujours un élément, même un simple tag ou titre.
+- 2026-10-05 · pack · Pas de SFX sur les micro-éléments répétés (7 cases d'une grille) : un son par élément, -15 dB sous la voix.
+- 2026-10-05 · pack · Rush transféré par WhatsApp = 576×1024 : exiger l'original, sinon limiter les zooms.
+- 2026-10-05 · installation · Rendu 32 s en 1080×1920 avec panneau + Three.js : 3 min 30 sur i7-8665U (CPU seul).
+- 2026-10-05 · pack · Détourage IA (u2net, remove-background) sur un rush 576×1024 avec fond encombré : halo sur cheveux et mains, fauteuil collé à l'épaule, inutilisable même sur fond flouté. Condition minimale : 1080p + mur uni, sinon fond vert, sinon pas de fond du tout.
+- 2026-10-05 · installation · onnxruntime exige un runtime Visual C++ 2015-2022 x64 récent sous Windows ; à ajouter aux prérequis d'installation.
+- 2026-10-05 · pack · Mode cutaway validé : séquences plein écran de 3-8 s calées sur les mots, retour facecam par coupe franche, sous-titres en bandeau orange bas (y ≈ 1450) pendant les séquences.
+- 2026-10-05 · pack · Preview saccadée quand deux vidéos 1080×1920 sont décodées en parallèle (dont une VP9 alpha) : une seule couche vidéo décodée à la fois.
+- 2026-10-05 · pack · Copies de travail à encoder avec une image clé toutes les 15 images (-g 15) pour que les coupes se lisent sans à-coups en preview.
+- 2026-10-05 · pack · Le flou natif HyperFrames au maximum ne suffit pas à rendre un fond illisible ; pré-flouter avec FFmpeg si besoin.
+- 2026-10-05 · pack · Musique Pixabay à -18 dB sous la voix avec ducking : niveau juste.
+- 2026-10-05 · pack · Un `filter: blur` CSS (formes floues des séquences, calque 3D) force la capture lente par screenshot : 3 min 26 pour 32 s en draft. À éviter si le temps de rendu compte.
+- 2026-10-09 · outils · Sous Windows, Node ne lance pas `npx` (un .cmd) sans shell et `python3` est un raccourci du Microsoft Store : le hub lance le CLI HyperFrames avec node sur `node_modules\hyperframes`, et `python`.
+- 2026-10-09 · outils · Un script Python lu par un tuyau (le hub) sort en cp1252 sous Windows : ✓ ✗ → le font planter. `PYTHONUTF8=1` côté hub et `reconfigure(encoding="utf-8")` dans chaque script.
+- 2026-10-09 · outils · Le hub du pack écoutait tout le réseau et ne filtrait les slugs que sur « / » (`..\` passait sous Windows) : écoute 127.0.0.1, slugs filtrés par regex stricte.
+- 2026-10-09 · outils · Plugin HyperFrames (auto-update) et CLI de `package.json` avaient dérivé (0.8.128, 0.8.129, 0.8.143, et 0.7 dans le pack) : une seule version, figée partout, mise à jour volontairement.
+- 2026-10-09 · outils · Les polices Garet du pack ne sont pas redistribuables : Outfit et Instrument Serif (OFL) les remplacent, versionnées avec leur licence.
+- 2026-10-09 · outils · Groq étire les mots sur les pauses comme whisper.cpp : sans la passe d'alignement, cut-silences ne voit aucun blanc. Avec elle, sur un rush de 40 s : 24 blancs, 7,85 s de coupes proposées (40,0 → 32,2 s, contre 31,8 s à la main).
+- 2026-10-09 · outils · Cache Groq par SHA-256 d'un FLAC bitexact : rush de 40 s transcrit en 2,4 s (1 appel), relancé en 0,6 s (0 appel). Vérifier un nouveau rendu de 32 s = 8 appels turbo, le revérifier = 0.
+- 2026-10-09 · outils · Groq écorche un nom de marque inhabituel (deux graphies fausses pour le même nom, en v3 comme en turbo) : les noms propres de brand.md doivent partir en `--prompt`.
+- 2026-10-09 · outils · Un transcript de rush aux mots étirés, recalé sur les coupes, fait sauter des mots gardés en bord de plan (« vidéo », « Claude ») : on recale depuis le Scribe aligné, avec `--text-from` pour l'orthographe corrigée.
+- 2026-10-09 · outils · `verif-montage.py` exigeait `--project` alors que le hub passe un chemin : « Rendu draft + vérif » échouait toujours à sa dernière étape. Le projet se déduit maintenant du chemin.
+- 2026-10-09 · outils · Sous Windows, un rendu ne peut pas remplacer un MP4 que le hub diffuse (EPERM après 4 min de calcul) ; renommer un fichier ouvert reste permis : le hub écarte l'ancien avant de rendre.
+- 2026-10-09 · outils · Master d'un montage de 32 s : -14,36 LUFS / -1,29 dBTP (master.py), -14,2 / -1,3 mesuré à part. L'audio du master dépasse la vidéo de 70 ms (padding AAC du réencodage) : sans effet visible, laissé tel quel.
+- 2026-10-09 · outils · Un volume de SFX se mesure (`measure-sfx.py`, M max 15 dB sous une voix à -19 LUFS), il ne se devine pas : un son fait de clics (clic, frappe) demande un volume bien plus haut qu'un son plein, et un 0,15 posé au jugé laissait la frappe inaudible. Les volumes à jour sont dans `asset-library\sfx\README.md`, à valider à l'oreille sur un vrai montage.
+- 2026-10-09 · outils · Ouvrir le Studio depuis le hub réécrit les compositions (`data-hf-id`) et crée `.backup\` : `git restore` si ce n'était pas voulu ; `.backup\` est ignoré par git.
+- 2026-10-09 · outils · Texte passé à Python ou à un fichier par un heredoc dans l'outil Bash : les doubles antislashs arrivent simples, et le `\t` de `assets\transcript.json` est devenu une tabulation. Pour du texte à antislashs (chemins Windows), l'outil d'édition.
+- 2026-10-09 · pack · Noms propres de brand.md en prompt Groq : en turbo, la réponse brute écrit déjà juste le nom de la marque et celui de ses fonctions ; en v3, Groq l'écorche encore, rattrapé par la correction (graphies « jamais » de brand.md). Sans marque, le nom reste faux. Les deux mécanismes sont nécessaires.
+- 2026-10-09 · pack · Un style dérivé ne se recolore pas par tokens.css seul : 43 cartes de 10-maison codent la palette en dur en rgba (anthracite 23,25,28 ; jaune 255,217,53 ; bleu-gris 25,35,42). Chercher hexa ET rgba avant de déclarer un style aux couleurs d'une marque.
+- 2026-10-09 · pack · L'enregistrement vidéo de Playwright (recordVideo) exige son propre FFmpeg, absent quand on installe sans navigateur : les aperçus de cartes se capturent image par image (timeline en pause + seek), assemblées par le FFmpeg du système.
+- 2026-10-09 · pack · Une carte ouverte dans la vue « Voir en grand » du hub peut rester en cache après une modification : vérifier dans un onglet à part (/workspace/…) avant de conclure.
+- 2026-10-09 · pack · Groq fusionne une phrase reprise (2 fois sur 3 rushs) : un bloc de son sans mot dans silencedetect la trahit ; re-transcrire l'extrait sans alignement, puis `_work\<rush>.corrige.json`, que montage-transcript.py lit en priorité.
+- 2026-10-09 · pack · A-roll en deux rushs : montage-transcript.py ne recalait que la vidéo la plus utilisée ; il lit maintenant chaque vidéo avec son propre transcript (88/88 mots).
+- 2026-10-09 · pack · Un SFX posé sur un mot court le masque (buzzer sur « 2 », perdu à la re-transcription turbo) : le son va juste après le mot.
+- 2026-10-09 · pack · Pré-mix voix + musique + SFX remuxé : les clics laissaient +2 dBTP après AAC ; limiteur à -2 dBFS sur le pré-mix.
+- 2026-10-09 · pack · Gros plan en split (visage 2× plus grand que le plan large) : yeux à y 1250 et punch-in centré sur le menton, sinon le front passe sous le bandeau.
+- 2026-10-09 · pack · master.py rend -14,84 LUFS / -0,86 dBTP et dit MASTER OK : 0,14 dB au-dessus du -1 dBTP du moteur, à resserrer dans master.py.
+- 2026-10-09 · pack · Interface redessinée avec du texte à 36 px minimum : 3 colonnes sans compteur, badges de carte en icônes ; une classe générique (`.win`) a pris le style d'une autre scène, préfixer les classes par scène.
+- 2026-10-09 · pack · Selfie serré (visage de 20 à 71 % de la hauteur) : sous-titres sous le menton (76 %, y ≈ 1470) et toutes les cartes dans la bande haute (y 196-400). Le menton se mesure image par image, à 30 i/s sur les plongées de tête, et on retire le sous-titre pendant la plongée plutôt que de le poser sur la barbe.
+- 2026-10-09 · pack · Zoom 1,2× en selfie serré : origine sous le menton (y 1400). Ancré au centre du visage (y 1150), le menton zoomé frôlait déjà les sous-titres.
+- 2026-10-09 · pack · « c'est que moi » se dit d'un seul souffle : couper au creux avant « moi » laissait entendre « que moi » (v3 et turbo d'accord, en fenêtre isolée). On réécoute chaque raccord douteux en fenêtre isolée et on recoupe au vrai creux suivant (-62 dB avant « ce »).
+- 2026-10-09 · pack · Le Scribe aligné peut coller un mot sur un clic (« Tu » à 0,51) ou l'étirer sur un blanc (« je » 15,46-15,60) : montage-transcript garde ou jette un mot selon son milieu. On recale ces mots dans une copie du transcript du rush (`--rush`) avant de générer les sous-titres.
+- 2026-10-09 · pack · Turbo entend des « bah » et des « Et » dans des blancs à -60 dB sur le rendu complet ; la v3 en fenêtre isolée les dément. On ne touche pas au montage sur la foi du seul turbo.
+- 2026-10-09 · pack · Plans bord à bord sur une même piste : le lint signale `duplicate_audio_track` (arrondi à 3 décimales). Alterner les plans du A-roll entre les pistes 0 et 1.
+- 2026-10-09 · pack · Une prise de 36 s blancs compris donne 28 s montés une fois les tics coupés : pour viser 35-45 s, il faut tourner 45-55 s.
+- 2026-10-09 · pack · Rendu de 28 s en 1080×1920 sur Ryzen 7 9800X3D + RX 9070 XT : draft 25 s, publication (high, 12 Mb/s) 37 s. master.py sort à -15,1 LUFS, dans la tolérance de -14 ±1,5.
+- 2026-11-10 · pack · Rush d'appareil photo filmé couché (1920×1080, 50 i/s) : `transpose=1` à la normalisation donne un 1080×1920 natif, sans recadrage ni perte ; regarder une image avant de conclure « paysage ».
+- 2026-11-10 · pack · Pré-mix SFX : un `atrim` après `amix` d'entrées `adelay` rend un fichier court et muet (3,1 s, -91 dB) ; `apad` + `alimiter` puis `-t` en sortie. Vérifier la durée et le niveau du pré-mix avant de rendre (le rendu ne prévient que par un WARN).
+- 2026-11-10 · pack · Groq colle un mot sur l'hésitation et efface la reprise rapide qui suit (« En… fait » lent, puis « en fait le vrai problème » d'un souffle ; « Et… » puis « Et bien sûr ») : couper l'hésitation laisse la reprise, absente des sous-titres. Syllabes à 10 ms + plan isolé en v3 avant de figer les sous-titres.
+- 2026-11-10 · pack · Le Scribe peut poser le premier mot sur un clic (« Ce » à 0,53 s, -45 dB) : la parole démarrait à 1,84 ; l'enveloppe à 20 ms tranche avant de caler le départ.
+- 2026-11-10 · pack · Comparer avec / sans musique sans second rendu : la musique se mixe après coup (vidéo copiée, sidechain sur la voix, -31 LUFS avant ducking). Pour un reel tech parlé, c'est la version sans musique qui a été retenue.
+- 2026-11-10 · pack · Rendu de 36 s avec 3 séquences d'interface : draft 32 s, delivery 51 s ; master.py -15,25 LUFS / -1,03 dBTP, accepté par autoverify.
+- 2026-11-10 · pack · `Invoke-WebRequest http://localhost:4200` ne répond pas sous Windows (localhost → ::1, le hub écoute 127.0.0.1) : tester `127.0.0.1` ; le navigateur, lui, ouvre bien `localhost`.
+- 2026-11-21 · pack · Une vidéo de fond `#footage` en `z-index: 1` passe devant toute carte positionnée en `z-index: auto` : les cartes existaient dans le DOM mais manquaient aux snapshots. Toute carte posée sur la vidéo prend un `z-index` explicite (10).
+- 2026-11-21 · pack · Un brief écrit avant le tournage ne colle pas mot pour mot à ce qui est dit (une accroche prévue mot pour mot et dite autrement ; « Un / Deux / Trois » → « Déjà / Ensuite / Et trois ») : on ancre chaque effet sur le mot réellement dit et on liste l'écart dans le beat sheet, sans redemander.
+- 2026-11-21 · pack · Tête devant un mur clair : toutes les cartes de la bande haute (au-dessus de la tête) sur fond nuit, sinon le texte clair se perd. Un grand titre prévu « à côté de la tête » passe au-dessus quand la tête dérive sur le côté (colonne libre de 260 px seulement).
+- 2026-11-21 · pack · Un dossier projet ouvert dans l'explorateur ne se renomme pas (accès refusé) : on garde le nom du dossier et on note l'écart de slug dans brief.md plutôt que de forcer.
+- 2026-11-21 · pack · Rendu de 51 s avec 8 séquences : draft 47 s, delivery 73 s (110 Mo) ; master.py -14,96 LUFS / -0,81 dBTP (tolérance du script : -0,8), accepté par autoverify.
+- 2026-11-21 · pack · Split depuis un rush vertical natif : vidéo descendue de 430 px (yeux y ≈ 1250, haut des cheveux sous le bandeau y 870-962), zoom ancré sur la ligne de tête (730, 905) : le visage grandit vers le bas, jamais dans le bandeau. En plein cadre, ancre au-dessus de la tête (730, 300) : le visage descend et libère la bande du titre.
+- 2026-11-21 · pack · Nœud au centre d'un anneau de tuiles qui tourne : rayon des tuiles ≥ demi-largeur du nœud + demi-tuile + 10 px, et coin d'une tuile en diagonale sous le rayon de la flèche ; à r 200 pour un nœud de 300 px, le snapshot montrait `Claude` posé sur deux tuiles.
+- 2026-11-21 · pack · Musique dans le pré-mix des SFX, sans second rendu : la clé du ducking est la voix du montage reconstruite depuis les mêmes plans (atrim + concat), puis sidechaincompress. Un morceau électro qui mesure -7,3 LUFS sur la fenêtre utilisée : -23,7 dB pour -31 avant ducking.
+- 2026-11-21 · pack · Lint HyperFrames : `top` animé est refusé (il s'arrondit au pixel) → `y` ; un fromTo qui fait apparaître un élément caché porte `opacity: 1` dans sa destination, sinon un worker de rendu à froid le laisse invisible.
+- 2026-11-21 · pack · Rendu de 52 s, split + 11 séquences : draft 45 s, delivery 12 Mb/s 61 s (82 Mo) ; master.py -15,49 LUFS / -1,29 dBTP, accepté par autoverify (22/22).
+- 2026-11-21 · pack · Plein cadre zoomé (1,2× ancré 730, 300) : la tête dérive jusqu'à x ≈ 320, une colonne d'étiquettes à gauche (x 128-450) touchait la tempe au snapshot. Les étiquettes se posent autour du titre, dans la bande au-dessus de la tête (y < 520), jamais sur le côté.
+- 2026-11-21 · pack · Entretien en yoyo : `repeat` impair = `repeat + 1` demi-cycles ; compter `int(span/half)` comme répétitions faisait déborder la boucle de 0,5 s sur l'élément suivant (lint `overlapping_gsap_tweens`). Bon calcul : m = demi-cycles pairs qui tiennent dans la fenêtre, `repeat = m - 1`.
+- 2026-11-21 · pack · Emoji dans une carte : le lint refuse « Segoe UI Emoji » sans @font-face ; `@font-face { font-family: "Segoe UI Emoji"; src: local("Segoe UI Emoji"); }` suffit, 🚀 🥖 👀 sortent en couleur au rendu.
+- 2026-11-21 · pack · Barre de message qui tape « dès la 1re image » et se fige sur le premier mot : 0,6 s avant le mot suffit (31 caractères en `steps`) ; plus long, le hook s'ouvre sur un silence.
+- 2026-11-21 · pack · autoverify signale en « REPRISE probable » une anaphore voulue (deux phrases qui commencent pareil) : l'oreille tranche, rien à couper.
+- 2026-11-21 · pack · Rendu de 47 s, split + 9 séquences : draft 40 s, delivery 12 Mb/s 53 s (70 Mo) ; master.py -14,93 LUFS / -1,10 dBTP, accepté par autoverify (17/17).
+- 2026-11-25 · pack · Énumération de quatre éléments dite vite : le transcript complet Groq mélange l'ordre des mots. Re-transcrire chaque phrase isolée (`--no-align`) et reconstruire un Scribe corrigé (`_work\fix_transcript.py` → `.corrige.json`), fins de mots recalées à l'enveloppe : la fenêtre isolée étire le dernier mot sur le blanc et le fait sortir du plan.
+- 2026-11-25 · pack · « dormir, … peut-être ? » : le Scribe collait « peut-être » sur « dormir » (15,44), il était dit après un blanc de 0,15 s (15,70-15,92) ; la coupe à l'enveloppe l'avait tranché sans alerte (pas un mot-sentinelle). Lire en entier le texte re-transcrit du rendu, pas seulement le rapport d'autoverify.
+- 2026-11-25 · pack · Qualité d'image mesurée (SSIM du visage contre l'original, plan sans zoom) : copie de travail CRF 18 = 0,95 ; rendu draft (Baseline 4 Mb/s) = 0,88 ; rendu delivery (17,7 Mb/s) = 0,93 ; master.py copie la vidéo, aucune perte. Une relecture jugée « basse qualité » : c'était le draft. Le dire en ouvrant la relecture, ou relire en `looks`. Les zooms (1,08 / 1,2) sur un rush 1080 de large adoucissent : la 4K au tournage donne la marge.
+- 2026-11-25 · pack · FFmpeg 9 n'a plus `-vsync` : `-fps_mode passthrough` pour extraire une image précise avec `select=eq(n\,N)`.
+- 2026-11-25 · pack · Rendu de 48 s, split + 10 séquences : draft 40 s, delivery 60 s (102 Mo) ; master.py -14,68 LUFS / -1,27 dBTP, autoverify 14/14 sans avertissement.

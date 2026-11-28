@@ -1,0 +1,25 @@
+{
+  "name": "pack-montage-ia",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Moteur de montage vidéo piloté par Claude Code + HyperFrames, avec le hub Editing OS (fork Windows d'editing-os-starter, MIT — voir LICENSE-editing-os).",
+  "scripts": {
+    "transcribe": "python scripts/transcribe.py",
+    "validate-beats": "node scripts/validate-beat-sync.mjs",
+    "verify": "python scripts/autoverify.py",
+    "verif-montage": "python scripts/verif-montage.py",
+    "master": "python scripts/master.py",
+    "preflight": "node scripts/preflight.mjs",
+    "os": "node editing-os/server.mjs",
+    "motion:import": "node scripts/motion-library/import.mjs",
+    "motion:frames": "node scripts/motion-library/frames.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "hyperframes": "0.8.143",
+    "playwright": "^1.60.0"
+  }
+}

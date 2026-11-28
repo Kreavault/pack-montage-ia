@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Review · Editing OS</title>
+<style>
+  /* Outfit (OFL) servie par le hub : la review n'avait aucune @font-face et
+     comptait sur une police installée sur la machine. */
+  @font-face { font-family: "Outfit"; font-weight: 400; font-display: swap; src: url("fonts/outfit-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Outfit"; font-weight: 700; font-display: swap; src: url("fonts/outfit-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Outfit"; font-weight: 800; font-display: swap; src: url("fonts/outfit-latin-800-normal.woff2") format("woff2"); }
+  /* Même charte que le hub : crème, filets chauds, jaune #FFD935 en accent.
+     Seule la COLONNE DU LECTEUR reste sombre — un rendu se juge sur du noir,
+     du crème autour de l'image fausse la perception des couleurs du montage.
+     Le reste de l'écran est un plan de travail, il est clair comme le hub. */
+  :root {
+    --jaune: #FFD935;
+    --jaune-encre: #6E5500;   /* le jaune, écrivable sur du blanc */
+    --jaune-pale: #FBF0C4;
+    --jaune-fonce: #C9A61C;
+    --creme: #F7F5F0;
+    --surface: #FFFFFF;
+    --surface2: #FBFAF6;
+    --creux: #EEEBE3;
+    --filet: #E4E0D6;
+    --filet-fort: #C9C4B6;
+    --encre: #0E0E0C;
+    --encre2: #3A3830;
+    --sourdine: #7A7568;
+    --scene: #14130F;         /* le noir chaud derrière la vidéo */
+    --scene-filet: #2A2723;
+    --ombre: 0 1px 2px rgba(14,14,12,.06), 0 10px 28px -14px rgba(14,14,12,.25);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--creme); color: var(--encre);
+    font-family: "Outfit", "Inter Tight", Inter, system-ui, sans-serif;
+    display: flex; height: 100vh; overflow: hidden; }
+  /* La colonne du lecteur tient TOUJOURS dans la hauteur disponible : la vidéo
+     est le seul élément élastique, tout le reste garde sa taille. Avant, elle
+     était calée sur calc(100vh - 160px) sans compter le sélecteur, la barre de
+     progression ni les commandes — sur un vertical, les boutons finissaient
+     sous le pli, et body{overflow:hidden} empêchait même de scroller jusqu'à
+     eux. Il fallait dézoomer le navigateur pour piloter la review. */
+  .left { flex: none; width: 480px; display: flex; flex-direction: column;
+    align-items: stretch; padding: 14px; gap: 8px; background: var(--scene);
+    color: #F2F0EA;
+    height: 100%; min-height: 0; overflow: hidden; }
+  /* height:0 + flex-basis:0 : sans ça la vidéo recalcule sa hauteur depuis sa
+     largeur (ratio 9:16 = 733 px pour 412 px de large) à chaque passe de
+     layout, et regagne ce que le flex vient de lui retirer. Là, sa hauteur
+     vient uniquement de la place restante, et object-fit fait le reste. */
+  .left video { flex: 1 1 0; height: 0; min-height: 0; width: 100%;
+    object-fit: contain; border-radius: 14px; background: #000; }
+  .left .picker, .left .scrub, .left .controls, .left .hint { flex: none; }
+  .controls { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .controls button { background: #221F1A; color: #F2F0EA; border: 1px solid var(--scene-filet);
+    border-radius: 8px; padding: 8px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .controls button:hover { border-color: var(--jaune); }
+  .controls .play { background: var(--jaune); color: var(--encre); border-color: var(--jaune); }
+  /* La vitesse de lecture : demandée au tournage le 02/09 — relire un rendu de
+     26 minutes à 1× pour poser des retours coûte 26 minutes. Le groupe est
+     séparé du reste par un filet : ce sont des réglages, pas des déplacements. */
+  .controls .vit { display: flex; gap: 4px; align-items: center;
+    margin-left: 6px; padding-left: 12px; border-left: 1px solid var(--scene-filet); }
+  .controls .vit button { padding: 7px 9px; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.02em; }
+  .controls .vit button.on { border-color: var(--jaune); color: var(--jaune);
+    background: rgba(255, 217, 53, 0.16); }
+  .tc { font-family: ui-monospace, monospace; font-size: 15px; color: var(--jaune);
+    /* le timecode vit dans la colonne sombre : le jaune plein y est lisible */
+    letter-spacing: 0.06em; min-width: 120px; text-align: center; }
+  .scrub { width: 100%; position: relative; padding-top: 10px; }
+  .scrub input { width: 100%; }
+  .marks { position: absolute; top: 0; left: 0; right: 0; height: 8px; }
+  .marks span { position: absolute; width: 4px; height: 8px; background: var(--jaune);
+    border-radius: 2px; cursor: pointer; }
+  .right { flex: 1; display: flex; flex-direction: column; padding: 20px 24px; gap: 14px; overflow: hidden; }
+  /* En portrait le conteneur .rtop n'est qu'un empilement : il rend au titre et
+     au sélecteur exactement la disposition qu'ils avaient. En paysage il passe
+     en ligne (voir plus bas) pour rendre 49 px à la liste des retours. */
+  .rtop { display: flex; flex-direction: column; gap: 14px; flex: none; }
+  h1 { font-size: 19px; margin: 0; letter-spacing: -0.02em; color: var(--encre); }
+  h1 b { color: var(--jaune-encre); }
+  .hint { font-size: 12.5px; color: var(--sourdine); line-height: 1.5; }
+  .left .hint { font-size: 11.5px; line-height: 1.35; text-align: center; color: #9C9689; }
+  .addbox { display: flex; gap: 10px; }
+  .addbox textarea { flex: 1; background: var(--surface); border: 1px solid var(--filet-fort); color: var(--encre);
+    border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; resize: none; height: 64px; }
+  .addbox textarea::placeholder { color: var(--sourdine); }
+  .addbox textarea:focus-visible { outline: 2px solid var(--jaune-fonce); outline-offset: 2px; }
+  .addbox button { background: var(--jaune); color: var(--encre); border: 0; border-radius: 10px;
+    padding: 0 18px; font-weight: 800; font-size: 14px; cursor: pointer; }
+  .list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .item { display: flex; gap: 12px; align-items: flex-start; background: var(--surface);
+    border: 1px solid var(--filet); border-radius: 10px; padding: 10px 14px; cursor: pointer;
+    box-shadow: var(--ombre); }
+  .item:hover { border-color: var(--jaune-fonce); background: var(--surface2); }
+  .item .t { font-family: ui-monospace, monospace; color: var(--jaune-encre); font-size: 13px;
+    font-weight: 700; white-space: nowrap; padding-top: 2px; }
+  .item .txt { flex: 1; font-size: 14px; line-height: 1.45; color: var(--encre2); }
+  .item .del { background: none; border: 0; color: var(--sourdine); cursor: pointer; font-size: 15px; }
+  .item .del:hover { color: #B3261E; }
+  .export { display: flex; gap: 10px; }
+  .export button { background: var(--surface); color: var(--encre); border: 1px solid var(--filet-fort);
+    border-radius: 10px; padding: 10px 16px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+  .export button:hover { border-color: var(--jaune-fonce); background: var(--jaune-pale); color: var(--jaune-encre); }
+  /* L'action principale de cet écran : les retours partent au montage et une
+     nouvelle version revient. Le reste (copier, télécharger) n'est là que pour
+     les cas où on veut piloter à la main. */
+  .export .send { background: var(--jaune); color: var(--encre); border-color: var(--jaune); font-weight: 800; }
+  .export .send:hover { background: #F2CC1F; color: var(--encre); }
+  .toast { position: fixed; bottom: 18px; right: 18px; background: var(--jaune); color: var(--encre);
+    font-weight: 800; padding: 10px 18px; border-radius: 10px; opacity: 0; transition: opacity .25s; }
+
+  /* la barre de sélection : le même écran sert tous les projets */
+  .picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0; }
+  .picker select, .picker input {
+    background: var(--surface); color: var(--encre); border: 1px solid var(--filet-fort);
+    border-radius: 9px; padding: 8px 11px; font-size: 13px; font-family: inherit; }
+  .picker select { flex: 1 1 170px; min-width: 0; max-width: 320px; }
+  .picker input { width: 52px; text-align: center; padding: 8px 6px; }
+  .picker label { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--sourdine); }
+  /* Monté dans le hub, deux liens flottent au-dessus du coin haut droit du
+     cadre : on leur réserve la place, sinon ils recouvrent le titre. En plein
+     écran, cette réserve n'a pas lieu d'être. */
+  body.embedded .right h1 { padding-right: 190px; }
+  .fbstate { align-self: center; font-size: 11.5px; color: var(--sourdine); margin-left: 4px; }
+
+  /* ------------------------------------------------------------------ *
+     PAYSAGE — vidéo au-dessus, retours en dessous (demandé le 03/09).
+
+     Le côte-à-côte est fait pour le 9:16 : la vidéo est haute, la colonne
+     de droite prend la largeur qui reste. Sur un 16:9 c'est l'inverse —
+     une vidéo large coincée dans 480 px devient minuscule, et la moitié
+     droite de l'écran reste vide. On bascule donc en colonnes empilées.
+
+     La classe est posée par le JS d'après videoWidth/videoHeight, à chaque
+     changement de rendu : un même projet peut mélanger 16:9 et 9:16.
+   * ------------------------------------------------------------------ */
+  body.paysage { flex-direction: column; }
+
+  /* C'est la BANDE DES RETOURS qui est dimensionnée, pas la vidéo : elle prend
+     ce qu'il lui faut pour rester utilisable, la vidéo prend tout le reste.
+     Un plafond en pourcentage sur la vidéo bridait l'image sur un grand écran
+     (retour du 03/09) — ici, plus l'écran est haut, plus l'image est grande.
+     clamp() : jamais moins de 300 px (sinon la liste n'affiche plus rien),
+     jamais plus de 560 px (au-delà c'est du vide sous les boutons).
+     Calibré le 03/09 : 32 % donnait une image trop grande, 40 % la ramène à
+     une taille confortable et rend ~80 px à la liste des retours.
+     Un POURCENTAGE et pas des vh : dans le hub cet écran vit dans une iframe,
+     et vh y mesurerait la fenêtre du navigateur, pas le cadre. */
+  body.paysage .left { width: 100%; flex: 1 1 0; min-height: 0;
+    padding: 10px 16px 6px; gap: 5px; }
+
+  /* La vidéo prend sa hauteur du flex (height:0 + basis:0, cf. plus haut) et sa
+     LARGEUR en découle — sens stable pour un élément remplacé, à l'inverse du
+     couple width:100% + hauteur automatique qui bouclait. Sans ça, un 16:9 dans
+     une bande pleine largeur laisse 400 px de noir de chaque côté. */
+  body.paysage .left video { width: auto; max-width: calc(100% - 200px); align-self: center; }
+
+  /* Les commandes restent groupées sous la vidéo plutôt que de s'étaler sur
+     toute la largeur. */
+  body.paysage .left .scrub,
+  body.paysage .left .controls,
+  body.paysage .left .hint { width: 100%; max-width: 1400px; align-self: center; }
+  body.paysage .left .scrub { padding-top: 6px; }
+
+  body.paysage .right { flex: 0 0 auto; height: clamp(340px, 40%, 560px);
+    min-height: 0; padding: 10px 24px 14px; gap: 10px; }
+  /* Le mode d'emploi part sur la ligne d'état, sous la vidéo : en paysage,
+     ces 56 px sont exactement ce qui manque à la liste des retours. */
+  body.paysage .right > .hint { display: none; }
+  body.paysage .right h1 { flex: none; white-space: nowrap; }
+  body.paysage .rtop { flex-direction: row; align-items: center; gap: 18px; }
+  body.paysage .rtop .picker { flex: 1; justify-content: flex-end; }
+  body.paysage .addbox textarea { height: 52px; }
+  body.paysage .left .hint { text-align: center; }
+
+  /* Les deux liens du hub flottent au-dessus du coin haut droit du cadre. En
+     paysage ce coin appartient à la bande vidéo, pas au titre : on rend au
+     titre sa pleine largeur, et c'est la bande qui garde ses distances. */
+  body.paysage.embedded .right h1 { padding-right: 0; }
+</style>
+</head>
+<body>
+  <div class="left">
+    <video id="v" preload="auto"></video>
+    <div class="scrub">
+      <div class="marks" id="marks"></div>
+      <input type="range" id="scrub" min="0" max="1000" value="0">
+    </div>
+    <div class="controls">
+      <button id="m1s">−1s</button>
+      <button id="m1f">−1 img</button>
+      <button class="play" id="play">▶</button>
+      <button id="p1f">+1 img</button>
+      <button id="p1s">+1s</button>
+      <div class="tc" id="tc">00:00 · f000</div>
+      <div class="vit" id="vit" title="Vitesse de lecture — touches [ et ]"></div>
+    </div>
+    <div class="hint"><span id="vstate">chargement…</span><span id="raccourcis"></span></div>
+  </div>
+  <div class="right">
+    <div class="rtop">
+    <h1>Retours frame par frame · <b id="projname">…</b></h1>
+    <!-- Le sélecteur vit ici, et pas au-dessus du lecteur : chaque ligne posée
+         dans la colonne de gauche est prise sur la hauteur de la vidéo, alors
+         que cette colonne-ci a de la place à revendre. -->
+    <div class="picker">
+      <label for="proj">Projet</label>
+      <select id="proj"></select>
+      <label for="rend">Rendu</label>
+      <select id="rend"></select>
+      <label for="fps">FPS</label>
+      <input id="fps" type="number" min="1" max="120" step="1" value="30">
+    </div>
+    </div>
+    <div class="hint">Mets la vidéo sur la frame exacte, écris ton retour, Entrée ou « Ajouter ».
+      Clique un retour pour re-sauter à sa frame. Tout est enregistré dans le projet (review/).
+      Quand t'as fini : « Copier le message notes » et colle-le dans Claude Code.<br>
+      <b>Espace</b> = lecture · <b>← →</b> = image par image · <b>↑</b> = ajouter un retour</div>
+    <div class="addbox">
+      <textarea id="txt" placeholder="Ton retour sur cette frame… (Entrée pour ajouter)"></textarea>
+      <button id="add">Ajouter</button>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="export">
+      <button id="copy" class="send">📋 Copier le message notes</button>
+      <button id="dl">⬇ Télécharger .json</button>
+      <button id="clear">Tout effacer</button>
+      <span id="fbstate" class="fbstate"></span>
+    </div>
+  </div>
+  <div class="toast" id="toast">Copié !</div>
+
+<script>
+  /* Review générique : un seul écran pour tous les projets.
+     Paramètres d'URL : ?project=<slug>&render=<fichier>&fps=<n>
+     La vidéo est servie par /workspace/ (avec Range), donc on peut scrubber.
+
+     Les retours sont stockés en localStorage, une clé par projet ET par rendu :
+     des notes sur la v17 n'ont pas de sens sur la v18, les timecodes ont bougé. */
+  if (window.self !== window.top) document.body.classList.add("embedded");
+  const qs = new URLSearchParams(location.search);
+  let FPS = Number(qs.get("fps")) || 30;   /* 30 par défaut : c'est le fps des rendus */
+  let project = qs.get("project") || "";
+  let renderFile = qs.get("render") || "";
+  let KEY = "review::" + project + "::" + renderFile;
+
+  const v = document.getElementById("v"), tc = document.getElementById("tc");
+  const scrub = document.getElementById("scrub"), list = document.getElementById("list");
+  const txt = document.getElementById("txt"), marks = document.getElementById("marks");
+  const selProj = document.getElementById("proj"), selRend = document.getElementById("rend");
+  const inpFps = document.getElementById("fps");
+  let items = [];
+  let DATA = { projects: [] };
+
+  const wsUrl = (p) => "/workspace/" + p.split("/").map(encodeURIComponent).join("/");
+
+  function loadNotes() {
+    KEY = "review::" + project + "::" + renderFile;
+    items = JSON.parse(localStorage.getItem(KEY) || "[]");
+    /* Le projet fait foi : les retours vivent dans
+       video-projects/<slug>/review/<rendu>.json, pas dans ce navigateur. Le
+       localStorage n'est plus qu'un filet — si le serveur a une version, elle
+       gagne, et les retours survivent au changement de machine. */
+    fetch("/api/feedback/" + encodeURIComponent(project))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return;
+        const f = (data.files || []).find((x) => x.render === renderFile);
+        if (f && f.notes.length) {
+          items = f.notes.map((n) => ({ t: n.t, txt: n.txt }));
+          localStorage.setItem(KEY, JSON.stringify(items));
+          render();
+        }
+      })
+      .catch(() => {});
+  }
+
+  /* Écriture dans le projet, groupée : on tape une note, elle part une fois la
+     frappe finie. Le statut le dit, pour qu'on n'ait jamais à se demander si
+     c'est enregistré. */
+  let pushTimer = null;
+  function pushToProject() {
+    clearTimeout(pushTimer);
+    setStatus("…");
+    pushTimer = setTimeout(() => {
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slug: project, render: renderFile, notes: items }),
+      }).then((r) => setStatus(r.ok ? "enregistré dans le projet" : "non enregistré"))
+        .catch(() => setStatus("non enregistré (serveur injoignable)"));
+    }, 500);
+  }
+  function setStatus(t) {
+    const el = document.getElementById("fbstate");
+    if (el) el.textContent = t;
+  }
+
+  /* Recharge la vidéo et les notes qui vont avec, et garde l'URL à jour pour
+     que la page reste partageable et bookmarkable telle quelle. */
+  function loadRender(slug, file, push) {
+    project = slug; renderFile = file;
+    loadNotes();
+    const proj = DATA.projects.find((p) => p.slug === slug);
+    const r = proj && proj.renders.find((x) => x.name === file);
+    /* Poster : beaucoup de reels ouvrent sur un fondu au noir, et un lecteur
+       arrêté sur une frame noire se lit comme une panne. La vignette du hub est
+       prise à 22 % de la durée, donc elle montre toujours quelque chose. Elle
+       disparaît dès qu'on lance ou qu'on navigue — la review reste à la frame 0. */
+    v.poster = r
+      ? "/api/thumb/" + encodeURIComponent(slug) + "?file=" +
+        encodeURIComponent("renders/" + file) + "&v=" + (r.mtime || 0)
+      : "";
+    v.src = r ? wsUrl(r.path) : "";
+    document.title = "Review · " + slug + (file ? " · " + file : "");
+    const pn = document.getElementById("projname");
+    if (pn) pn.textContent = slug;
+    if (push !== false) {
+      const u = new URL(location.href);
+      u.searchParams.set("project", slug);
+      u.searchParams.set("render", file);
+      u.searchParams.set("fps", String(FPS));
+      history.replaceState(null, "", u);
+    }
+    render();
+  }
+
+  function fillRenders(slug) {
+    const proj = DATA.projects.find((p) => p.slug === slug);
+    const rs = proj ? proj.renders : [];
+    /* Onze rendus à plat, on ne s'y retrouve pas. Groupés par livrable, on voit
+       d'un coup les versions de LA vidéo qu'on relit. */
+    const groups = [];
+    for (const r of rs) {
+      let g = groups.find((x) => x.id === r.deliverable);
+      if (!g) { g = { id: r.deliverable, items: [] }; groups.push(g); }
+      g.items.push(r);
+    }
+    const opt = (r) => '<option value="' + r.name + '">' + r.name +
+      (r.master ? "  ·  master" : "") + "</option>";
+    selRend.innerHTML = groups.length > 1
+      ? groups.map((g) => '<optgroup label="' + g.id + '">' + g.items.map(opt).join("") + "</optgroup>").join("")
+      : rs.map(opt).join("");
+    if (!rs.length) return "";
+    const wanted = rs.some((r) => r.name === renderFile) ? renderFile
+      : (rs.find((r) => r.master) || rs[0]).name;
+    selRend.value = wanted;
+    return wanted;
+  }
+
+  fetch("/api/reviews").then((r) => r.json()).then((data) => {
+    DATA = data;
+    const ps = DATA.projects.filter((p) => p.renders.length);
+    selProj.innerHTML = ps.map((p) =>
+      '<option value="' + p.slug + '">' + p.slug +
+      (p.deliverableCount > 1 ? "  ·  " + p.deliverableCount + " livrables" : "") +
+      "</option>").join("");
+    if (!ps.length) return;
+    if (!ps.some((p) => p.slug === project)) project = ps[0].slug;
+    selProj.value = project;
+    const file = fillRenders(project);
+    loadRender(project, file);
+  });
+
+  selProj.addEventListener("change", () => {
+    const file = fillRenders(selProj.value);
+    loadRender(selProj.value, file);
+  });
+  selRend.addEventListener("change", () => loadRender(selProj.value, selRend.value));
+  inpFps.value = String(FPS);
+  inpFps.addEventListener("change", () => {
+    FPS = Number(inpFps.value) || 30;
+    const u = new URL(location.href); u.searchParams.set("fps", String(FPS));
+    history.replaceState(null, "", u);
+    render();
+  });
+
+  const fmt = (t) => {
+    const s = Math.floor(t), f = Math.round((t - s) * FPS);
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") +
+      " · f" + String(Math.round(t * FPS)).padStart(3, "0");
+  };
+  const save = () => {
+    localStorage.setItem(KEY, JSON.stringify(items));
+    pushToProject();
+  };
+
+  function render() {
+    items.sort((a, b) => a.t - b.t);
+    list.innerHTML = "";
+    marks.innerHTML = "";
+    items.forEach((it, i) => {
+      const d = document.createElement("div");
+      d.className = "item";
+      d.innerHTML = '<span class="t">' + fmt(it.t) + '</span><span class="txt"></span><button class="del">✕</button>';
+      d.querySelector(".txt").textContent = it.txt;
+      d.addEventListener("click", (e) => { if (e.target.className !== "del") { v.currentTime = it.t; v.pause(); } });
+      d.querySelector(".del").addEventListener("click", () => { items.splice(i, 1); save(); render(); });
+      list.appendChild(d);
+      if (v.duration) {
+        const m = document.createElement("span");
+        m.style.left = (it.t / v.duration * 100) + "%";
+        m.title = it.txt;
+        m.addEventListener("click", () => { v.currentTime = it.t; });
+        marks.appendChild(m);
+      }
+    });
+  }
+
+  function add() {
+    const t = txt.value.trim();
+    if (!t) return;
+    items.push({ t: v.currentTime, txt: t });
+    txt.value = "";
+    save(); render();
+  }
+
+  document.getElementById("add").addEventListener("click", add);
+  txt.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); add(); } });
+
+  const step = (n) => { v.pause(); v.currentTime = Math.max(0, Math.min(v.duration || 1e9, v.currentTime + n / FPS)); };
+  document.getElementById("m1f").addEventListener("click", () => step(-1));
+  document.getElementById("p1f").addEventListener("click", () => step(1));
+  document.getElementById("m1s").addEventListener("click", () => step(-FPS));
+  document.getElementById("p1s").addEventListener("click", () => step(FPS));
+  const playBtn = document.getElementById("play");
+  playBtn.addEventListener("click", () => { v.paused ? v.play() : v.pause(); });
+  v.addEventListener("play", () => playBtn.textContent = "⏸");
+  v.addEventListener("pause", () => playBtn.textContent = "▶");
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target === txt) return;
+    if (e.code === "Space") { e.preventDefault(); v.paused ? v.play() : v.pause(); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); step(e.shiftKey ? -5 : -1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); step(e.shiftKey ? 5 : 1); }
+    if (e.key === "ArrowUp") { e.preventDefault(); txt.focus(); }
+    if (e.key === "[" || e.key === "]") {
+      e.preventDefault();
+      const i = VITESSES.indexOf(vitesse);
+      poserVitesse(VITESSES[Math.max(0, Math.min(VITESSES.length - 1,
+                                                 i + (e.key === "]" ? 1 : -1)))]);
+    }
+  });
+
+  /* ------------------------------------------------------------------ *
+   * Vitesse de lecture.
+   * Le pas d'image et les timecodes ne bougent pas : ils lisent currentTime,
+   * qui est indépendant du taux. Le choix est retenu dans le navigateur —
+   * c'est un confort de relecture, pas une donnée du projet, il n'a rien à
+   * faire dans review/<rendu>.json.
+   * ------------------------------------------------------------------ */
+  const VITESSES = [0.5, 1, 1.25, 1.5, 2];
+  const CLE_VIT = "editingos.review.vitesse";
+  let vitesse = 1;
+  try {
+    const m = parseFloat(localStorage.getItem(CLE_VIT));
+    if (VITESSES.includes(m)) vitesse = m;
+  } catch (e) { /* navigation privée, données de site bloquées : on reste à 1× */ }
+
+  const boiteVit = document.getElementById("vit");
+  function poserVitesse(x) {
+    vitesse = x;
+    v.playbackRate = x;
+    try { localStorage.setItem(CLE_VIT, String(x)); } catch (e) {}
+    [...boiteVit.children].forEach((b) => {
+      b.classList.toggle("on", parseFloat(b.dataset.v) === x);
+    });
+    majEtat();
+  }
+  VITESSES.forEach((x) => {
+    const b = document.createElement("button");
+    b.dataset.v = String(x);
+    b.textContent = (x === 1 ? "1" : String(x).replace(".", ",")) + "×";
+    b.addEventListener("click", () => poserVitesse(x));
+    boiteVit.appendChild(b);
+  });
+  // le taux est remis à chaque chargement : changer de rendu recrée la source
+  v.addEventListener("loadedmetadata", () => { v.playbackRate = vitesse; });
+  v.addEventListener("ratechange", () => {
+    // une extension ou un raccourci système peut le changer dans notre dos
+    if (v.playbackRate !== vitesse && VITESSES.includes(v.playbackRate)) poserVitesse(v.playbackRate);
+  });
+
+  v.addEventListener("timeupdate", () => {
+    tc.textContent = fmt(v.currentTime);
+    if (v.duration) scrub.value = v.currentTime / v.duration * 1000;
+  });
+  scrub.addEventListener("input", () => { if (v.duration) v.currentTime = scrub.value / 1000 * v.duration; });
+  /* L'état du lecteur, écrit noir sur blanc : une frame noire ne doit jamais
+     pouvoir passer pour un échec de chargement. */
+  function majEtat() {
+    const el = document.getElementById("vstate");
+    if (!el || !v.duration) return;
+    const s = Math.floor(v.duration);
+    const reste = v.duration / vitesse;
+    el.textContent = "prêt · " + String(Math.floor(s / 60)).padStart(2, "0") + ":" +
+      String(s % 60).padStart(2, "0") + " · " + Math.round(v.duration * FPS) + " frames · " +
+      v.videoWidth + "×" + v.videoHeight +
+      // ce que la vitesse fait GAGNER, en clair : c'est la seule raison de la
+      // proposer, autant l'afficher
+      (vitesse === 1 ? "" : " · à " + String(vitesse).replace(".", ",") + "× : " +
+        String(Math.floor(reste / 60)).padStart(2, "0") + ":" +
+        String(Math.floor(reste % 60)).padStart(2, "0"));
+  }
+  /* Le sens de lecture de l'écran suit celui de la vidéo : au-dessus/en
+     dessous en 16:9, côte à côte en 9:16. Seuil à 1,2 et pas à 1 pour que
+     le carré et le presque-carré restent en côte à côte — ils ont besoin
+     de hauteur, comme un vertical. */
+  function majOrientation() {
+    if (!v.videoWidth || !v.videoHeight) return;
+    const paysage = v.videoWidth / v.videoHeight > 1.2;
+    document.body.classList.toggle("paysage", paysage);
+    /* en paysage le mode d'emploi descend sous la vidéo : la place qu'il
+       occupait à droite revient à la liste des retours */
+    const r = document.getElementById("raccourcis");
+    if (r) r.innerHTML = paysage
+      ? " &nbsp;·&nbsp; <b>Espace</b> lecture &nbsp;·&nbsp; <b>← →</b> image par image &nbsp;·&nbsp; <b>↑</b> ajouter un retour"
+      : "";
+  }
+  v.addEventListener("loadedmetadata", () => { majOrientation(); majEtat(); render(); });
+  v.addEventListener("error", () => {
+    const el = document.getElementById("vstate");
+    if (el) el.textContent = "vidéo illisible — voir la console";
+  });
+
+  /* L'en-tête du message copié identifie le fichier commenté, pas seulement le
+     projet. Sur un projet qui porte onze livrables — les publicités du webinaire
+     en sont là — « voici mes retours » ne dit pas sur quelle vidéo, ni sur
+     quelle version. Sans ça, le montage se fait sur le mauvais fichier. */
+  function currentRender() {
+    const proj = DATA.projects.find((p) => p.slug === project);
+    return (proj && proj.renders.find((r) => r.name === renderFile)) || null;
+  }
+
+  /* Le message `notes` du moteur (_templates/brief-form.md, étape 3), prêt à coller
+     dans Claude Code : c'est le seul format que le guide /montage attend après une
+     relecture. La version relue se lit dans le nom du rendu (…-vN) ; un rendu sans
+     numéro (draft) vaut la plus haute version de son livrable. */
+  const versionOf = (name) => { const m = /-v(\d+)/i.exec(name || ""); return m ? Number(m[1]) : null; };
+  function reviewedVersion() {
+    let n = versionOf(renderFile);
+    if (n == null) {
+      const proj = DATA.projects.find((p) => p.slug === project);
+      const cur = currentRender();
+      for (const x of (proj && proj.renders) || []) {
+        if (cur && x.deliverable !== cur.deliverable) continue;
+        const k = versionOf(x.name);
+        if (k != null && (n == null || k > n)) n = k;
+      }
+    }
+    return n || 1;
+  }
+  const mmss = (t) => String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+  const blob = () => {
+    const n = reviewedVersion();
+    const lines = items.slice().sort((a, b) => a.t - b.t)
+      .map((it) => mmss(it.t) + " (f" + String(Math.round(it.t * FPS)).padStart(3, "0") + ") " +
+        String(it.txt).replace(/\s*\n\s*/g, " ").trim());
+    return ["Étape : notes", "Version : v" + n + " → v" + (n + 1), ...lines, "",
+      "Archive la v" + n + ", corrige exactement ces points et rien d'autre, snapshots sur chaque " +
+      "point corrigé, puis rendu draft v" + (n + 1) + " vérifié (autoverify + verif-montage) et " +
+      "relecture dans le hub. Pas de sous-agents."].join("\n");
+  };
+  document.getElementById("copy").addEventListener("click", async () => {
+    const text = blob();
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch (e) {
+      // Presse-papiers refusé (navigateur intégré, iframe sans permission) :
+      // repli sur execCommand, puis un message explicite plutôt qu'un échec muet.
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
+      ta.remove();
+    }
+    const t = document.getElementById("toast");
+    t.textContent = ok ? "Message notes copié !" : "Copie refusée par le navigateur — « Télécharger .json »";
+    t.style.opacity = 1; setTimeout(() => t.style.opacity = 0, ok ? 1200 : 4000);
+  });
+  document.getElementById("dl").addEventListener("click", () => {
+    const r = currentRender();
+    const payload = {
+      project,
+      deliverable: r ? r.deliverable : null,
+      render: renderFile,
+      path: r ? r.path : null,
+      fps: FPS,
+      width: v.videoWidth || null,
+      height: v.videoHeight || null,
+      durationSec: v.duration && isFinite(v.duration) ? Number(v.duration.toFixed(3)) : null,
+      notes: items,
+    };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+    a.download = "retours-" + project + "-" + renderFile.replace(/\.(mp4|webm|mov)$/i, "") + ".json";
+    a.click();
+  });
+  document.getElementById("clear").addEventListener("click", () => {
+    if (confirm("Effacer tous les retours ?")) { items = []; save(); render(); }
+  });
+
+  render();
+</script>
+</body>
+</html>

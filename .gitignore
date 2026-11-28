@@ -1,0 +1,83 @@
+# Rushs, rendus et fichiers de travail : jamais dans git
+video-projects/*/inbox/
+video-projects/*/_work/
+video-projects/*/renders/
+video-projects/*/versions/
+**/renders/
+*.mp4
+*.mov
+*.MOV
+*.mkv
+*.webm
+*.wav
+*.flac
+*.m4a
+*.aac
+
+# Audio : la musique reste sur la machine (poids et licence) ; la banque de SFX est versionnée
+*.mp3
+asset-library/music/
+!asset-library/sfx/
+!asset-library/sfx/**
+
+# B-roll de la bibliothèque : les fiches .json sont versionnées, pas les médias
+asset-library/clips/*.mp4
+asset-library/clips/*.mov
+asset-library/clips/*.webm
+asset-library/clips/*.m4v
+
+# Polices : jamais versionnées (licences) — y compris celles de style-library et du hub
+video-projects/**/fonts/
+*.woff2
+*.ttf
+*.otf
+# … sauf les polices OFL embarquées par le style 10-maison et le hub (licences jointes)
+!style-library/10-maison/fonts/outfit-*.woff2
+!style-library/10-maison/fonts/instrument-serif-*.woff2
+!editing-os/public/fonts/outfit-*.woff2
+!editing-os/public/fonts/instrument-serif-*.woff2
+!style-templates/*/assets/fonts/outfit-*.woff2
+!style-templates/*/assets/fonts/instrument-serif-*.woff2
+
+# Médias de démonstration des scaffolds : placeholders noirs de 2 s, versionnés pour un lint propre
+!style-templates/*/assets/*.mp4
+!style-templates/*/assets/*.m4a
+!style-templates/*/assets/*.webm
+
+# Secrets
+.env
+*.env.local
+
+# Bibliothèque motion : régénérée par npm run motion:import (contenus tiers) ; seule analyse.json est versionnée
+motion-library/*
+!motion-library/analyse.json
+
+# Aperçus de la style-library (régénérables depuis les cartes)
+style-library/*/preview/*
+!style-library/*/preview/.gitkeep
+
+# Outils, caches et artefacts régénérables
+node_modules/
+__pycache__/
+models/
+.hf-cli/
+.hyperframes/
+.hyperframes/backup/
+.backup/
+.cache/
+.thumbnails/
+.waveform-cache/
+.transcode-cache/
+**/snapshots/
+**/assets/**/frames/
+**/assets/**/verify/
+editing-os/.cache/
+
+# OS / éditeurs
+Thumbs.db
+.DS_Store
+*.swp
+.vscode/
+
+# Réglages locaux de Claude Code
+.claude/settings.local.json
