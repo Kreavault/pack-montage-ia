@@ -21,7 +21,7 @@ pour la relire.
   [claude.com/pricing](https://claude.com/pricing)) et l'application
   [Claude Desktop](https://claude.com/download).
 - Une **clé Groq** ([console.groq.com](https://console.groq.com)) : elle sert à transcrire ta voix
-  mot par mot. Compte quelques centimes par vidéo au plus.
+  mot par mot.
 - **Une heure** pour l'installation, une seule fois. Claude Code installe le reste à ta place.
 
 ## Installation

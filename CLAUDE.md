@@ -17,7 +17,7 @@ Réponds en français, sauf si le brief est dans une autre langue.
   pas déduire (§3), en une seule fois, jamais plus de 5 questions.
 - Tu ne rends jamais un MP4 final sans un OK explicite. Tu ne dépenses jamais de crédits (génération
   d'images, de voix, de musique) sans un OK explicite. Les transcriptions Groq du pipeline ne sont
-  pas des crédits à demander : quelques centimes, mises en cache.
+  pas des crédits à demander : elles sont mises en cache.
 
 ## 1. Arborescence
 

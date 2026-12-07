@@ -22,8 +22,8 @@ Ce guide se suit seul : tu fais quatre gestes, Claude Code installe le reste. Il
   graphique, 16 Go, rend 30 s de vidéo en 4 minutes environ). Pas besoin de carte graphique.
 - Un **abonnement Claude payant qui inclut Claude Code** (Pro, Max… voir claude.com/pricing) et
   l'application **Claude Desktop** (claude.com/download).
-- Une **clé API Groq** (console.groq.com). Elle sert à transcrire ta voix mot par mot : quelques
-  centimes par vidéo au plus, et les réponses sont gardées en cache.
+- Une **clé API Groq** (console.groq.com). Elle sert à transcrire ta voix mot par mot, et les
+  réponses sont gardées en cache.
 - Un dossier **hors OneDrive / Dropbox / Google Drive** (ex. `C:\montage-ia`) : la synchronisation
   et le rendu vidéo ne font pas bon ménage.
 

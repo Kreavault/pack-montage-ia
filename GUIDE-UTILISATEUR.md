@@ -6,8 +6,8 @@ tu relis, tu publies.
 ## Une seule fois : l'installation
 
 Il te faut : un PC Windows, un abonnement Claude payant qui inclut Claude Code, et une clé Groq
-(console.groq.com, quelques centimes par vidéo au plus). Suis `README-install.md` §2 : quatre
-gestes de ta part, et Claude Code installe le reste. Compte une heure.
+(console.groq.com). Suis `README-install.md` §2 : quatre gestes de ta part, et Claude Code
+installe le reste. Compte une heure.
 
 Facultatif : un assistant claude.ai pour ta marque, qui prépare tes briefs et écrit tes
 descriptions (`docs/instructions-projet-claude-ai.md`). Tu peux très bien commencer sans.
